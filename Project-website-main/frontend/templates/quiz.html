@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{{ quiz.title }} | Quiz</title>
+  <link rel="stylesheet" href="/public/css/maincontent.css">
+  <style>
+    .quiz-card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    .quiz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .quiz-actions{display:flex;gap:8px}
+    .choice{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+    .submit-bar{position:sticky;bottom:0;background:#fff;padding:12px;border-top:1px solid #eee;display:flex;gap:12px;justify-content:flex-end}
+    .muted{color:#666}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>{{ quiz.title }}</h1>
+    <p class="muted">{{ quiz.description }}</p>
+    <div id="quiz-root"></div>
+    <div class="submit-bar">
+      <button id="btn-submit">ส่งคำตอบ</button>
+    </div>
+  </div>
+  <script>
+    window.__QUIZ__ = {{ quiz|tojson }};
+  </script>
+  <script src="/public/js/quiz_take.js"></script>
+</body>
+</html>

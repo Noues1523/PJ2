@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ lesson.title }} - CyberLearn</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- ✅ ใช้ CSS แยกไฟล์ -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/read_content.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/quiz-popup.css') }}">
+</head>
+
+<body>
+  <div class="container">
+    <!-- 🔹 Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="เมนูด้านข้าง" aria-expanded="false">
+      <nav class="sidebar-menu">
+        <button class="sidebar-item" onclick="window.location.href='/'">
+          <i class="icon icon-home"></i>
+          <span class="label">หน้าหลัก</span>
+        </button>
+        <button class="sidebar-item active">
+          <i class="icon icon-bookmark"></i>
+          <span class="label">บทเรียนนี้</span>
+        </button>
+        <button class="sidebar-item">
+          <i class="icon icon-chat"></i>
+          <span class="label">ช่วยเหลือ</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- 🔹 เนื้อหาหลัก -->
+    <div class="main-content" id="mainContent">
+      <!-- 🔸 Navbar -->
+      <nav class="navbar" role="navigation" aria-label="แถบนำทาง">
+        <div id="nav-left" class="nav-left" role="button" tabindex="0" aria-controls="sidebar" aria-expanded="false">
+          <span id="toggleBtn" class="navbar-toggle" aria-hidden="true">☰</span>
+        </div>
+        <a href="/" class="logo">🚀 CyberLearn</a>
+        <a href="/mainmenu/{{ lesson.parent_slug }}" class="chatbot-btn">
+          🔙 กลับไปยังหัวข้อ: {{ lesson.parent_title }}
+        </a>
+      </nav>
+
+      <!-- 🔸 Breadcrumb -->
+      <div class="breadcrumb">
+        <a href="/">หน้าหลัก</a> /
+        <a href="/mainmenu/{{ lesson.parent_slug }}">{{ lesson.parent_title }}</a> /
+        <span>{{ lesson.title }}</span>
+      </div>
+
+      <!-- 🔸 Content -->
+      <main class="content">
+        <header class="header">
+          <h1 class="title">{{ lesson.title }}</h1>
+          <p class="subtitle">{{ lesson.description or '' }}</p>
+        </header>
+
+        <section class="content-block">
+          {% if lesson.image_url %}
+          <img class="lesson-image" src="{{ lesson.image_url }}" alt="{{ lesson.title }}">
+          {% endif %}
+          <article class="lesson-body">
+            {{ lesson.content | safe }}
+          </article>
+        </section>
+
+        <!-- ✅ ปุ่มเริ่มทำแบบทดสอบ -->
+        {% if lesson.quiz_slug %}
+        <div class="quiz-section">
+          <button id="startQuizBtn" class="quiz-start-btn" data-quiz="{{ lesson.quiz_slug }}">
+            🎯 เริ่มทำแบบทดสอบหลังเรียน
+          </button>
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+
+  <!-- 🔹 Footer -->
+  <footer class="footer">
+    <p>© 2025 AlertMalware | Developed by Korrakod Inburee</p>
+  </footer>
+
+  <!-- ✅ Popup Quiz Modal -->
+  <div id="quizModal" class="quiz-modal" style="display:none;">
+    <div class="quiz-dialog">
+      <div class="quiz-header">
+        <h2 id="quizTitle">แบบทดสอบ</h2>
+        <button id="closeQuiz" class="close-btn">&times;</button>
+      </div>
+      <div id="quizContent" class="quiz-body">
+        <p>กำลังโหลด...</p>
+      </div>
+      <div class="quiz-footer">
+        <button id="submitQuiz" class="success-btn">ส่งคำตอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ JavaScript -->
+  <script src="{{ url_for('static', filename='js/read_content.js') }}"></script>
+
+  <script>
+  const modal = document.getElementById("quizModal");
+  const titleEl = document.getElementById("quizTitle");
+  const contentEl = document.getElementById("quizContent");
+  const submitBtn = document.getElementById("submitQuiz");
+  const closeBtn = document.getElementById("closeQuiz");
+
+  // ✅ เปิด quiz popup
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".quiz-start-btn");
+    if (!btn) return;
+
+    const slug = btn.dataset.quiz;
+    modal.style.display = "flex";
+    titleEl.textContent = "กำลังโหลดแบบทดสอบ...";
+    contentEl.innerHTML = "<p>⏳ กำลังโหลด...</p>";
+
+    const res = await fetch(`/api/public/quiz/${slug}`);
+    const data = await res.json();
+
+    if (!data || data.error) {
+      titleEl.textContent = "❌ ไม่พบแบบทดสอบนี้";
+      contentEl.innerHTML = "<p>กรุณาติดต่อผู้ดูแลระบบ</p>";
+      return;
+    }
+
+    titleEl.textContent = data.title;
+    contentEl.innerHTML = "";
+
+    // ✅ แสดงคำถาม
+    data.questions.forEach((q, i) => {
+      const div = document.createElement("div");
+      div.className = "quiz-question";
+      div.innerHTML = `<h4>${i + 1}. ${q.question}</h4>`;
+
+      if (q.qtype === "mcq" && q.choices) {
+        div.innerHTML += q.choices.map(
+          c => `<label class="quiz-option">
+                  <input type="radio" name="q${q.id}" value="${c}">
+                  <span>${c}</span>
+                </label>`
+        ).join("");
+      } else if (q.qtype === "truefalse") {
+        div.innerHTML += `
+          <label class="quiz-option"><input type="radio" name="q${q.id}" value="True"> ถูก</label>
+          <label class="quiz-option"><input type="radio" name="q${q.id}" value="False"> ผิด</label>
+        `;
+      } else {
+        div.innerHTML += `<textarea name="q${q.id}" rows="2" placeholder="คำตอบของคุณ..."></textarea>`;
+      }
+
+      contentEl.appendChild(div);
+    });
+
+    submitBtn.dataset.slug = slug;
+  });
+
+  // ✅ ส่งคำตอบ
+  submitBtn.addEventListener("click", async () => {
+    const slug = submitBtn.dataset.slug;
+    if (!slug) return;
+
+    const answers = {};
+    document.querySelectorAll(".quiz-question").forEach(q => {
+      const qid = q.querySelector("input, textarea").name.replace("q", "");
+      const selected = q.querySelector("input[type='radio']:checked");
+      const textarea = q.querySelector("textarea");
+
+      if (selected) {
+        answers[qid] = selected.value;
+      } else if (textarea && textarea.value.trim() !== "") {
+        answers[qid] = { text: textarea.value.trim() };
+      }
+    });
+
+    const res = await fetch(`/api/public/quiz/${slug}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answers }),
+    });
+
+    const data = await res.json();
+    if (data.ok) {
+      contentEl.innerHTML = `
+        <div class="quiz-result">
+          <h3>🎉 ทำแบบทดสอบเสร็จสิ้น!</h3>
+          <p>คะแนนของคุณ: <strong>${data.score}</strong> / ${data.max_score}</p>
+        </div>
+      `;
+      submitBtn.style.display = "none";
+    } else {
+      alert("❌ ไม่สามารถบันทึกผลได้");
+    }
+  });
+
+  // ✅ ปิด popup
+  closeBtn.addEventListener("click", () => {
+    modal.style.display = "none";
+    contentEl.innerHTML = "";
+    submitBtn.style.display = "block";
+  });
+
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) {
+      modal.style.display = "none";
+      contentEl.innerHTML = "";
+      submitBtn.style.display = "block";
+    }
+  });
+  </script>
+</body>
+</html>
